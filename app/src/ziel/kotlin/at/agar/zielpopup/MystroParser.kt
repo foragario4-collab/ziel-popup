@@ -13,7 +13,14 @@ package at.agar.zielpopup
  */
 object MystroParser {
 
-    data class Trip(val pickup: String?, val dest: String, val etaMin: Int?)
+    /** legKm/legMin = Strecke und Dauer Abholung → Ziel, falls Mystro sie anzeigt */
+    data class Trip(
+        val pickup: String?,
+        val dest: String,
+        val etaMin: Int?,
+        val legKm: Double? = null,
+        val legMin: Int? = null
+    )
 
     // Zeit-Teil: "< 1 Min.", "12 Min", "1 Std. 5 Min.", "1 h 5 min", "1 Std."
     private const val TIME =
@@ -77,6 +84,14 @@ object MystroParser {
         return out.filterIndexed { k, s -> k == 0 || s != out[k - 1] }
     }
 
+    /** Kilometer aus "22 Min. • 24,4 km" bzw. "850 m" */
+    private fun kmOf(line: String): Double? {
+        val distPart = line.substringAfter("•", line.substringAfter("·", ""))
+        val m = Regex("""(?i)([\d.,]+)\s*(km|m)\b""").find(distPart) ?: return null
+        val v = m.groupValues[1].replace(".", "").replace(",", ".").toDoubleOrNull() ?: return null
+        return if (m.groupValues[2].equals("m", ignoreCase = true)) v / 1000.0 else v
+    }
+
     /** Minuten aus "1 Std. 5 Min." / "12 Min." / "< 1 Min." */
     private fun minutes(line: String): Int? {
         val timePart = line.substringBefore("•").substringBefore("·")
@@ -111,7 +126,7 @@ object MystroParser {
                 val m1 = minutes(t[idx[k]])
                 val m2 = minutes(t[idx[k + 1]])
                 val eta = if (m1 != null && m2 != null) (m1 + m2).takeIf { it in 1..300 } else null
-                found = Trip(clean(b[0]), clean(next[0]), eta)
+                found = Trip(clean(b[0]), clean(next[0]), eta, kmOf(t[idx[k + 1]]), m2)
                 k += 2
                 continue
             }

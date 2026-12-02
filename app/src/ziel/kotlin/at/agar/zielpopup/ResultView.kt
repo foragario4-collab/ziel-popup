@@ -38,7 +38,16 @@ object ResultView {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         })
         if (r.headline != null) {
-            if (r.title.isNotBlank()) box.addView(small(ctx, r.title.removePrefix("📍 "), 14.5f, Glass.TEXT_SOFT, 3))
+            if (r.title.isNotBlank()) {
+                // Adresse antippen -> in Google Maps suchen
+                val addrText = r.title.replace(Regex("""^[^\p{L}\p{N}]+"""), "").trim()
+                box.addView(small(ctx, "$addrText  🗺️", 14.5f, Glass.TEXT_SOFT, 3).apply {
+                    isClickable = true
+                    background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, ColorDrawable(Color.WHITE))
+                    contentDescription = "$addrText in Google Maps suchen"
+                    setOnClickListener { openMaps(ctx, addrText) }
+                })
+            }
             // Bezirk deutlich sichtbar, eigene Zeile
             r.district?.let { d ->
                 box.addView(TextView(ctx).apply {
@@ -50,8 +59,31 @@ object ResultView {
                 })
             }
             box.addView(small(ctx, timeText(r), 13.5f, Glass.TEXT_SOFT, 2))
+            // Fahrpreis laut Wiener Taxameter
+            r.fare?.let { f ->
+                box.addView(TextView(ctx).apply {
+                    text = f
+                    textSize = 15.5f
+                    setTextColor(Glass.TEXT)
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setPadding(0, ctx.dp(6), 0, 0)
+                })
+            }
+            r.fareBand?.let { box.addView(small(ctx, it, 13f, Glass.TEXT_SOFT, 1)) }
         }
         return box
+    }
+
+    /** Öffnet die Adresse in Google Maps (Browser oder Maps-App) */
+    fun openMaps(ctx: Context, address: String) {
+        val q = if (address.contains("Wien", ignoreCase = true)) address else "$address, Wien"
+        val url = "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q)
+        try {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            OverlayPopup.hide(ctx, "Karte geöffnet")
+        } catch (e: Exception) {
+            Toast.makeText(ctx, "Kein Browser gefunden", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun timeText(r: AnalysisResult): String {

@@ -27,6 +27,25 @@ object OsmClient {
         System.setProperty("http.keepAlive", "false")
     }
 
+    /**
+     * Strecke mit dem Auto (OSRM, freie OpenStreetMap-Routenplanung).
+     * Liefert (km, Minuten). Die reine Fahrzeit von OSRM ist in der Stadt zu optimistisch –
+     * darum ein Stadtfaktor von 1,35 auf die Minuten.
+     */
+    fun route(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double): Pair<Double, Int>? {
+        val url = String.format(
+            java.util.Locale.US,
+            "https://router.project-osrm.org/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=false",
+            fromLon, fromLat, toLon, toLat
+        )
+        val json = JSONObject(read(open(url)))
+        val r = json.optJSONArray("routes")?.optJSONObject(0) ?: return null
+        val km = r.optDouble("distance", -1.0) / 1000.0
+        val min = (r.optDouble("duration", -1.0) / 60.0 * 1.35)
+        if (km <= 0 || min <= 0) return null
+        return km to Math.round(min).toInt().coerceAtLeast(1)
+    }
+
     private fun open(url: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             setRequestProperty("User-Agent", UA)

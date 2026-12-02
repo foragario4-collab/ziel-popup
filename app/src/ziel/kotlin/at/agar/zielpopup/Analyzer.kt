@@ -38,7 +38,10 @@ data class AnalysisResult(
     val time: Long = System.currentTimeMillis(),
     val etaMin: Int? = null,
     /** z. B. "2. Bezirk · Leopoldstadt" oder "außerhalb Wiens · Schwechat" */
-    val district: String? = null
+    val district: String? = null,
+    /** z. B. "🚕 Taxameter € 18,40 · 7,2 km · 16 Min. · Tagtarif" */
+    val fare: String? = null,
+    val fareBand: String? = null
 )
 
 object Cats {

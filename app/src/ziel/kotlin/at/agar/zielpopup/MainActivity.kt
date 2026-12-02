@@ -99,6 +99,10 @@ class MainActivity : Activity() {
         searchCard.addView(resultBox, lp(dp(18)))
         root.addView(searchCard, lp(dp(8)))
 
+        // Taxameter-Rechner (Wiener Taxitarif)
+        root.addView(sectionTitle("Taxameter-Rechner"), lp(dp(28)))
+        root.addView(buildFareCard(), lp(dp(8)))
+
         // Zuletzt geprüft
         root.addView(sectionTitle("Zuletzt geprüft"), lp(dp(28)))
         historyBox = card(4)
@@ -472,6 +476,64 @@ class MainActivity : Activity() {
             "22 Min. • 24,4 km", "Kellerberggasse 70, Wien", "Karte", "Pausieren"
         )
     )
+
+    // ---------------------------------------------------------------- Taxameter-Rechner
+
+    /** km + Minuten eingeben -> Preis laut Wiener Taxameter (Tag und Nacht/Sonn-/Feiertag) */
+    private fun buildFareCard(): LinearLayout {
+        val c = card(18)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val kmIn = Glass.input(this, "km", single = true).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            gravity = Gravity.CENTER
+        }
+        val minIn = Glass.input(this, "Minuten", single = true).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            gravity = Gravity.CENTER
+        }
+        row.addView(kmIn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(minIn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            leftMargin = dp(10)
+        })
+        c.addView(row, lp(0))
+        val out = Glass.label(this, "", 16f, Glass.TEXT).apply { setLineSpacing(0f, 1.2f) }
+        val hint = Glass.label(
+            this,
+            "Wiener Taxitarif (gültig ab 02.06.2023) · Weg und Zeit laufen gleichzeitig · " +
+                    "Tag: werktags 6–23 Uhr · Nacht: 23–6 Uhr, Sonn- und Feiertage",
+            12.5f
+        )
+        c.addView(out, lp(dp(14)))
+        c.addView(hint, lp(dp(10)))
+
+        fun update() {
+            val km = kmIn.text.toString().replace(",", ".").toDoubleOrNull()
+            val min = minIn.text.toString().toIntOrNull() ?: 0
+            if (km == null || km <= 0) {
+                out.text = "Strecke und Fahrzeit eingeben"
+                out.setTextColor(Glass.TEXT_SOFT)
+                return
+            }
+            val day = Taxameter.price(km, min, night = false)
+            val night = Taxameter.price(km, min, night = true)
+            val nowNight = Taxameter.isNightOrHoliday()
+            val now = if (nowNight) night else day
+            out.setTextColor(Glass.TEXT)
+            out.text = "Jetzt (${if (nowNight) "Nacht/Sonn-/Feiertag" else "Tagtarif"}): ${Taxameter.euro(now)}\n" +
+                    "Tagtarif: ${Taxameter.euro(day)}  ·  Nacht/Sonn-/Feiertag: ${Taxameter.euro(night)}\n" +
+                    "Bei Bestellung +2 € → ${Taxameter.euro(now + 2.0)} · " +
+                    "Preisband ±20 %: ${Taxameter.euro(now * 0.8)} – ${Taxameter.euro(now * 1.2)}"
+        }
+        val watcher = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { update() }
+        }
+        kmIn.addTextChangedListener(watcher)
+        minIn.addTextChangedListener(watcher)
+        update()
+        return c
+    }
 
     // ---------------------------------------------------------------- In-App-Update
 
