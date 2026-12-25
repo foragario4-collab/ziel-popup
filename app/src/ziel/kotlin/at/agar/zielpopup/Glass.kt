@@ -64,7 +64,7 @@ object Glass {
     val CARD get() = c(0xFF1A1C21, 0xFFFFFFFF)
     val FIELD get() = c(0xFF262931, 0xFFEEF0F4)
     val BUTTON2 get() = c(0xFF2A2D35, 0xFFE6E8ED)
-    val POPUP get() = c(0xF71A1C21, 0xF7FFFFFF)
+    val POPUP get() = c(0xFF1A1C21, 0xFFFFFFFF)
     val DIALOG get() = c(0xFF1E2026, 0xFFFFFFFF)
     val SEG_BG get() = c(0xFF1E2026, 0xFFE6E8ED)
     val SEG_THUMB get() = c(0xFF3A3F4B, 0xFFFFFFFF)
@@ -140,6 +140,7 @@ object Glass {
     fun button(ctx: Context, label: String, primary: Boolean = false, onClick: () -> Unit) =
         TextView(ctx).apply {
             text = label
+            includeFontPadding = false
             textSize = 15.5f
             setTextColor(if (primary) ON_ACCENT else TEXT)
             typeface = Fonts.medium(context)
@@ -179,6 +180,7 @@ object Glass {
         textSize = 17f
         setSingleLine(single)
         typeface = Fonts.regular(ctx)
+        includeFontPadding = false
         background = GradientDrawable().apply {
             cornerRadius = ctx.dp(18).toFloat()
             setColor(FIELD)
@@ -191,7 +193,8 @@ object Glass {
             text = s
             textSize = sizeSp
             setTextColor(color)
-            if (bold) typeface = Fonts.bold(context)
+            includeFontPadding = false
+            typeface = if (bold) Fonts.bold(context) else Fonts.regular(context)
         }
 
     /** Hintergrund der App: tiefer Farbverlauf */

@@ -39,6 +39,8 @@ object Fonts {
     fun applyTree(v: View?) {
         if (v == null) return
         if (v is TextView) {
+            // Google Sans bringt sehr viel Leerraum über/unter jeder Zeile mit -> weglassen
+            if (v.includeFontPadding) v.includeFontPadding = false
             val tf = v.typeface
             if (tf == null || tf !in ours) {
                 v.typeface = if (tf != null && tf.isBold) bold(v.context) else regular(v.context)

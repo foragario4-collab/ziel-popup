@@ -97,7 +97,12 @@ object Kinds {
     fun describe(t: Map<String, String>): String {
         val (emoji, label) = of(t) ?: ("📍" to "Ort")
         val name = t["name"]
-        return if (name != null && !name.equals(label, ignoreCase = true)) "$emoji $label · $name" else "$emoji $label"
+        return when {
+            name == null || name.equals(label, ignoreCase = true) -> "$emoji $label"
+            // "Flughafen Wien-Schwechat" statt "Flughafen · Flughafen Wien-Schwechat"
+            name.startsWith("$label ", ignoreCase = true) -> "$emoji $name"
+            else -> "$emoji $label · $name"
+        }
     }
 
     /** Ist das ein echter Betrieb/Ort (und nicht nur ein Wohnhaus)? */

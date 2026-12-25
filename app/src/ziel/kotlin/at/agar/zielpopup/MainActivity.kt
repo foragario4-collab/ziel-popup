@@ -70,20 +70,20 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(64), dp(20), dp(56))
+            setPadding(dp(20), dp(16), dp(20), dp(56))
         }
 
         // Kopf
         root.addView(Glass.label(this, "Ziel", 36f, Glass.TEXT, bold = true).apply { letterSpacing = -0.02f })
-        root.addView(Glass.label(this, "Was ist am Fahrtziel?", 16f), lp(dp(2)))
+        root.addView(Glass.label(this, "Was ist am Fahrtziel?", 16f), lp(dp(4)))
         // Status: feste Box, eine Zeile pro Status – nichts zum Seitwärts-Wischen
         statusBox = card(6)
         root.addView(statusBox, lp(dp(16)))
 
         // Ziel prüfen
-        root.addView(sectionTitle("Ziel prüfen"), lp(dp(28)))
+        root.addView(sectionTitle("Ziel prüfen"), lp(dp(24)))
         val searchCard = card(18)
-        input = Glass.input(this, "Adresse oder Gasse, z. B. robertgasse 2", single = true).apply {
+        input = Glass.input(this, "Adresse oder Gasse", single = true).apply {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setOnEditorActionListener { _, actionId, _ ->
@@ -96,22 +96,23 @@ class MainActivity : Activity() {
         searchCard.addView(Glass.button(this, "Prüfen", primary = true) { runCheck() }, lp(dp(12)))
         resultBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false // runde Markierung darf über den Rand der Zeile hinaus
             visibility = View.GONE
         }
-        searchCard.addView(resultBox, lp(dp(18)))
+        searchCard.addView(resultBox, lp(dp(16)))
         root.addView(searchCard, lp(dp(8)))
 
         // Taxameter-Rechner (Wiener Taxitarif)
-        root.addView(sectionTitle("Taxameter-Rechner"), lp(dp(28)))
+        root.addView(sectionTitle("Taxameter-Rechner"), lp(dp(24)))
         root.addView(buildFareCard(), lp(dp(8)))
 
         // Zuletzt geprüft
-        root.addView(sectionTitle("Zuletzt geprüft"), lp(dp(28)))
+        root.addView(sectionTitle("Zuletzt geprüft"), lp(dp(24)))
         historyBox = card(6)
         root.addView(historyBox, lp(dp(8)))
 
         // Darstellung: automatisch / dunkel / hell
-        root.addView(sectionTitle("Darstellung"), lp(dp(28)))
+        root.addView(sectionTitle("Darstellung"), lp(dp(24)))
         val themeBox = card(14)
         themeBox.addView(GlassSegmented(this, listOf("Automatisch", "Dunkel", "Hell"), Prefs.theme(this)) { i ->
             Prefs.setTheme(this@MainActivity, i)
@@ -124,13 +125,13 @@ class MainActivity : Activity() {
         root.addView(themeBox, lp(dp(8)))
 
         // Anzeige im Popup: Sortieren, Filter, Umkreis, Kategorien
-        root.addView(sectionTitle("Anzeige im Popup"), lp(dp(28)))
+        root.addView(sectionTitle("Anzeige im Popup"), lp(dp(24)))
         displayBox = card(6)
         root.addView(displayBox, lp(dp(8)))
         buildDisplaySettings()
 
         // Einstellungen
-        root.addView(sectionTitle("Einstellungen"), lp(dp(28)))
+        root.addView(sectionTitle("Einstellungen"), lp(dp(24)))
         settingsBox = card(6)
         root.addView(settingsBox, lp(dp(8)))
 
@@ -142,7 +143,20 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalFadingEdgeEnabled = true // Inhalt blendet am Rand weich aus
+            setFadingEdgeLength(dp(20))
             addView(root)
+        }
+        // Inhalt beginnt unter der Statusleiste: beim Scrollen läuft kein Text mehr in die Uhr
+        @Suppress("DEPRECATION")
+        scroll.setOnApplyWindowInsetsListener { v, insets ->
+            val p = v.layoutParams as FrameLayout.LayoutParams
+            if (p.topMargin != insets.systemWindowInsetTop) {
+                p.topMargin = insets.systemWindowInsetTop
+                v.layoutParams = p
+            }
+            root.setPadding(dp(20), dp(16), dp(20), dp(24) + insets.systemWindowInsetBottom)
+            insets
         }
         frame.addView(scroll, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -256,7 +270,8 @@ class MainActivity : Activity() {
         val r = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, dp(12))
+            minimumHeight = dp(48)
+            setPadding(0, dp(10), 0, dp(10))
         }
         r.addView(Glass.dot(this, color, 12), LinearLayout.LayoutParams(dp(12), dp(12)).apply { rightMargin = dp(14) })
         r.addView(Glass.label(this, name, 16f, Glass.TEXT), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -278,6 +293,7 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
         resultBox.addView(ResultView.header(this, result), lp(0))
         resultBox.addView(ResultView.body(this, result), lp(dp(2)))
+        Fonts.applyTree(resultBox)
         resultBox.alpha = 0f
         resultBox.translationY = dp(12).toFloat()
         resultBox.animate().alpha(1f).translationY(0f).setDuration(420)
@@ -886,6 +902,9 @@ class MainActivity : Activity() {
 
     private fun card(padV: Int): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        // Ohne diese zwei Zeilen schneidet Android die runde Markierung am Innenrand der Karte eckig ab
+        clipToPadding = false
+        clipChildren = false
         setPadding(dp(18), dp(padV), dp(18), dp(padV))
         background = GradientDrawable().apply {
             cornerRadius = dp(28).toFloat()
@@ -918,8 +937,8 @@ class MainActivity : Activity() {
         val r = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(52)
-            setPadding(0, dp(12), 0, dp(12))
+            minimumHeight = dp(50)
+            setPadding(0, dp(10), 0, dp(10))
         }
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(Glass.label(this, title, 17f, if (danger) Glass.DANGER else Glass.TEXT))

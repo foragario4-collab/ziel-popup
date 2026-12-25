@@ -29,11 +29,13 @@ object ResultView {
 
     // ---------------------------------------------------------------- Kopf
 
-    fun header(ctx: Context, r: AnalysisResult): LinearLayout {
+    /** endSpaceDp: Platz rechts oben für den ✕-Knopf im Popup */
+    fun header(ctx: Context, r: AnalysisResult, endSpaceDp: Int = 0): LinearLayout {
+        val end = ctx.dp(endSpaceDp)
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
 
         // Bezirk als kleine Glas-Kapsel über allem
-        if (r.headline != null) r.district?.let { d -> box.addView(pill(ctx, d), wrap(ctx, 0)) }
+        if (r.headline != null) r.district?.let { d -> box.addView(pill(ctx, d), wrap(ctx, 0).apply { rightMargin = end }) }
 
         box.addView(TextView(ctx).apply {
             text = r.headline ?: r.title
@@ -43,7 +45,7 @@ object ResultView {
             letterSpacing = -0.01f
             setLineSpacing(0f, 1.05f)
             setPadding(0, if (r.headline != null && r.district != null) ctx.dp(8) else 0, 0, 0)
-        })
+        }, lp(ctx, 0).apply { rightMargin = end })
         if (r.headline == null) return box
 
         if (r.title.isNotBlank()) {
@@ -54,7 +56,7 @@ object ResultView {
                 setPadding(0, ctx.dp(5), 0, ctx.dp(5))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = ctx.dp(1) }
+                ).apply { topMargin = ctx.dp(1); rightMargin = end }
                 Glass.bleed(ctx, this, 8)
                 background = Glass.ripple(ctx, 12, 0x33FFFFFF)
                 contentDescription = "$addrText in Google Maps öffnen"
@@ -86,7 +88,7 @@ object ResultView {
         setTextColor(Glass.PILL_TEXT)
         typeface = Fonts.medium(context)
         letterSpacing = 0.02f
-        setPadding(ctx.dp(11), ctx.dp(4), ctx.dp(11), ctx.dp(5))
+        setPadding(ctx.dp(11), ctx.dp(6), ctx.dp(11), ctx.dp(6))
         background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(14).toFloat(); setColor(Glass.PILL) }
     }
 
@@ -114,8 +116,8 @@ object ResultView {
                 typeface = Fonts.medium(context)
             })
             addView(top)
-            detail?.let { addView(small(ctx, it, 12f, Glass.TEXT_SOFT, 1)) }
-            band?.let { addView(small(ctx, it, 11.5f, Glass.TEXT_FAINT, 1)) }
+            detail?.let { addView(small(ctx, it, 12f, Glass.TEXT_SOFT, 3)) }
+            band?.let { addView(small(ctx, it, 11.5f, Glass.TEXT_FAINT, 3)) }
         }
 
     /** Moschee-Kachel: antippen öffnet die Moschee in Google Maps */
@@ -138,7 +140,7 @@ object ResultView {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            detail?.let { texts.addView(small(ctx, it, 12.5f, Glass.TEXT_SOFT, 1)) }
+            detail?.let { texts.addView(small(ctx, it, 12.5f, Glass.TEXT_SOFT, 3)) }
             addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 leftMargin = ctx.dp(10)
             })
@@ -229,7 +231,7 @@ object ResultView {
 
         // kräftiger Strich zwischen Kopf und Liste
         list.addView(line(ctx, Glass.ink(0x4DFFFFFF)), LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, ctx.dp(2).coerceAtLeast(2)
+            LinearLayout.LayoutParams.MATCH_PARENT, ctx.dp(1).coerceAtLeast(1)
         ).apply { topMargin = ctx.dp(12) })
 
         val section = if (r.streetMode) "In der Gasse · ${shown.size} Orte" else "In der Nähe · bis ${r.radius} m"
@@ -349,7 +351,7 @@ object ResultView {
             textSize = 16.5f
             setTextColor(Glass.TEXT)
             typeface = Fonts.medium(context)
-            setPadding(0, ctx.dp(1), 0, ctx.dp(1))
+            setPadding(0, ctx.dp(3), 0, ctx.dp(3))
         })
         texts.addView(TextView(ctx).apply {
             text = row.info

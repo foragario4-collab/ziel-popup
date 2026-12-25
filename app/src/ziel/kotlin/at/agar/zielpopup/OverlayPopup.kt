@@ -12,6 +12,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -69,18 +70,21 @@ object OverlayPopup {
 
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(20), ctx.dp(14), ctx.dp(14), ctx.dp(16))
+            setPadding(ctx.dp(8), ctx.dp(16), ctx.dp(8), ctx.dp(16))
             background = LiquidGlassDrawable(ctx.dp(32).toFloat(), Glass.POPUP, ctx.dp(1).toFloat())
             elevation = ctx.dp(14).toFloat()
         }
 
         // Kopf: was ist es (groß) · Adresse · Uhrzeit + Schließen
-        val header = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
+        // ✕ liegt über der Ecke, damit die Kacheln die volle Breite nutzen
+        val header = FrameLayout(ctx).apply {
+            setPadding(ctx.dp(12), 0, ctx.dp(12), 0)
+            clipToPadding = false
+            clipChildren = false
         }
-        header.addView(ResultView.header(ctx, result),
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(ResultView.header(ctx, result, 46), FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
+        ))
         header.addView(TextView(ctx).apply {
             text = "✕"
             textSize = 15f
@@ -91,7 +95,7 @@ object OverlayPopup {
             contentDescription = "Schließen"
             setOnClickListener { hide(ctx, "✕ gedrückt") }
             Glass.pressEffect(this, 0.88f)
-        }, LinearLayout.LayoutParams(ctx.dp(36), ctx.dp(36)).apply { leftMargin = ctx.dp(10) })
+        }, FrameLayout.LayoutParams(ctx.dp(36), ctx.dp(36), Gravity.TOP or Gravity.END))
         box.addView(header)
 
         // Kopf nach oben wischen -> Popup wegwischen; loslassen ohne genug Weg -> federt zurück
@@ -132,6 +136,9 @@ object OverlayPopup {
         val scroll = MaxHeightScrollView(ctx, maxH).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            setPadding(ctx.dp(12), 0, ctx.dp(12), 0)
+            clipToPadding = false
+            clipChildren = false
             addView(ResultView.body(ctx, result))
             setOnTouchListener { _, ev ->
                 if (ev.action == MotionEvent.ACTION_DOWN) restartTimer()
@@ -153,7 +160,7 @@ object OverlayPopup {
         }
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
+            ctx.resources.displayMetrics.widthPixels - ctx.dp(20),
             WindowManager.LayoutParams.WRAP_CONTENT,
             windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -162,11 +169,9 @@ object OverlayPopup {
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = ctx.dp(40)
-            horizontalMargin = 0.03f
         }
-        if (Glass.isDark) softShadows(box)
         try {
             Fonts.applyTree(box)
             wm.addView(box, params)
@@ -192,12 +197,6 @@ object OverlayPopup {
         box.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(520)
             .setInterpolator(OvershootInterpolator(1.1f)).start()
         restartTimer()
-    }
-
-    /** Weicher Schatten unter jeder Schrift: bleibt auf dem durchsichtigen Glas gut lesbar */
-    private fun softShadows(v: View) {
-        if (v is TextView) v.setShadowLayer(v.context.dp(3).toFloat(), 0f, v.context.dp(1).toFloat(), 0x73000000)
-        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) softShadows(v.getChildAt(i))
     }
 
     private var currentWm: WindowManager? = null

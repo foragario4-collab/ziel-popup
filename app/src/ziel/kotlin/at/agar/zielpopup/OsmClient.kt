@@ -269,7 +269,9 @@ object OsmClient {
      * Freie Suche nach einem Ort oder einer Adresse – auch außerhalb Wiens
      * (z. B. "Vienna Airport Terminal 1, Schwechat"). Bevorzugt Treffer rund um Wien.
      */
-    fun searchPlace(query: String): OsmPlace? {
+    fun searchPlace(rawQuery: String): OsmPlace? {
+        // "Schulgasse 8/4 23, Ort" -> "Schulgasse 8, Ort" (Stiege/Tür kennt die Karte nicht)
+        val query = rawQuery.replace(Regex("""(\d+[a-zA-Z]?)\s*/[\d/\s]*(?=,|$)"""), "$1")
         val url = "https://photon.komoot.io/api/?limit=1&lang=de&lat=48.2082&lon=16.3738&q=" +
                 URLEncoder.encode(query, "UTF-8")
         val json = JSONObject(read(open(url)))

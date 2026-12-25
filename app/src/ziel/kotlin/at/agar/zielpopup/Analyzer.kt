@@ -216,10 +216,14 @@ object Analyzer {
         """(?i)(gasse|straße|strasse|str\.?$|platz|weg|allee|ring|gürtel|lände|zeile|markt|kai|promenade|steig|brücke|hof|berg|graben|bastei)"""
     )
 
+    /** Orte wie "Leopoldsdorf bei Wien" oder "Maria Enzersdorf b. Wien" liegen außerhalb */
+    private val NEAR_VIENNA = Regex("""(^|\s)(bei|b\.|nächst)\s*wien\b""")
+
     private fun isOutsideVienna(input: String): Boolean {
         val parts = input.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.size < 2) return false
         val locality = parts.last().lowercase()
+        if (NEAR_VIENNA.containsMatchIn(locality)) return true
         return !locality.contains("wien") && !locality.contains("vienna") &&
                 !Regex("""^1[0-2]\d0""").containsMatchIn(locality)
     }
@@ -264,7 +268,7 @@ object Analyzer {
         val pc = hit.tags["addr:postcode"]
         val city = hit.tags["addr:city"]
         val district = Bezirke.label(pc)
-            ?: city?.takeIf { !it.contains("Wien", ignoreCase = true) }?.let { "außerhalb Wiens · $it" }
+            ?: city?.takeIf { !it.equals("Wien", ignoreCase = true) }?.let { "außerhalb Wiens · $it" }
         return AnalysisResult("📍 $input", headline, exact, nearby, streetMode = false, radius = radius, notes = notes,
             district = district, destLat = lat, destLon = lon)
     }
