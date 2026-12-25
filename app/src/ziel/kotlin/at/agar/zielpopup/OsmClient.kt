@@ -291,11 +291,37 @@ object OsmClient {
         return OsmPlace(type + "/" + pr.optLong("osm_id"), c.getDouble(1), c.getDouble(0), tags)
     }
 
+    /** Freie Namenssuche rund um einen Punkt (z. B. "Moschee"), nach Nähe gewichtet */
+    fun searchNear(query: String, lat: Double, lon: Double, limit: Int = 15): List<OsmPlace> {
+        val url = "https://photon.komoot.io/api/?limit=$limit&lang=de&lat=$lat&lon=$lon&location_bias_scale=0.2&q=" +
+                URLEncoder.encode(query, "UTF-8")
+        val json = JSONObject(read(open(url)))
+        val features = json.optJSONArray("features") ?: return emptyList()
+        val out = ArrayList<OsmPlace>()
+        for (i in 0 until features.length()) {
+            val f = features.optJSONObject(i) ?: continue
+            val pr = f.optJSONObject("properties") ?: continue
+            val c = f.optJSONObject("geometry")?.optJSONArray("coordinates") ?: continue
+            val type = when (pr.optString("osm_type")) {
+                "N" -> "node"; "W" -> "way"; "R" -> "relation"; else -> continue
+            }
+            val tags = HashMap<String, String>()
+            val k = pr.optString("osm_key")
+            val v = pr.optString("osm_value")
+            if (k.isNotEmpty() && v.isNotEmpty()) tags[k] = v
+            pr.optString("name").takeIf { it.isNotEmpty() }?.let { tags["name"] = it }
+            pr.optString("street").takeIf { it.isNotEmpty() }?.let { tags["addr:street"] = it }
+            pr.optString("housenumber").takeIf { it.isNotEmpty() }?.let { tags["addr:housenumber"] = it }
+            out.add(OsmPlace(type + "/" + pr.optLong("osm_id"), c.getDouble(1), c.getDouble(0), tags))
+        }
+        return out
+    }
+
     /** Alle interessanten Orte im Umkreis – eine einzige, schnelle Anfrage */
-    fun fastNear(lat: Double, lon: Double, radiusM: Int): List<OsmPlace> {
+    fun fastNear(lat: Double, lon: Double, radiusM: Int, tags: List<String> = PHOTON_TAGS): List<OsmPlace> {
         val sb = StringBuilder("https://photon.komoot.io/reverse?lat=$lat&lon=$lon&limit=50&lang=de")
         if (radiusM > 300) sb.append("&radius=").append(radiusM / 1000.0 + 0.1) // Kilometer, nur bei langen Gassen
-        for (t in PHOTON_TAGS) sb.append("&osm_tag=").append(t)
+        for (t in tags) sb.append("&osm_tag=").append(t)
         val json = JSONObject(read(open(sb.toString())))
         val features = json.optJSONArray("features") ?: return emptyList()
         val out = ArrayList<OsmPlace>()

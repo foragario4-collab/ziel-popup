@@ -211,10 +211,8 @@ class MystroReaderService : AccessibilityService() {
                 )
                 try { EventLog.add(this, "Suche fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}") } catch (_: Throwable) { }
             }
-            // Fahrpreis laut Wiener Taxameter
-            try {
-                FareCalc.forTrip(trip)?.let { (line, band) -> res = res.copy(fare = line, fareBand = band) }
-            } catch (_: Throwable) { }
+            // Fahrpreis laut Wiener Taxameter + nächste Moschee
+            try { res = Enrich.apply(this, res, trip) } catch (_: Throwable) { }
             try { History.add(this, trip.dest, res, source) } catch (_: Throwable) { }
             val finalRes = res
             handler.post {

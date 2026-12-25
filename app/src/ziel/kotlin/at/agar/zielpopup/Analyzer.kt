@@ -39,9 +39,17 @@ data class AnalysisResult(
     val etaMin: Int? = null,
     /** z. B. "2. Bezirk · Leopoldstadt" oder "außerhalb Wiens · Schwechat" */
     val district: String? = null,
-    /** z. B. "🚕 Taxameter € 18,40 · 7,2 km · 16 Min. · Tagtarif" */
+    /** Fahrpreis: fare = "€ 18,40" (ggf. "ca."), fareDetail = "7,2 km · 16 Min. · Tagtarif" */
     val fare: String? = null,
-    val fareBand: String? = null
+    val fareBand: String? = null,
+    val fareDetail: String? = null,
+    /** Koordinaten des Ziels (für Moschee-Suche) */
+    val destLat: Double? = null,
+    val destLon: Double? = null,
+    /** Nächste Moschee: Name, "1,2 km · ca. 4 Min. mit dem Auto", Kartenziel "lat,lon" */
+    val mosqueName: String? = null,
+    val mosqueDetail: String? = null,
+    val mosqueQuery: String? = null
 )
 
 object Cats {
@@ -199,7 +207,8 @@ object Analyzer {
             .mapNotNull { p -> toRow(p, now, distanceM(lat, lon, p.lat, p.lon)) }
             .filter { (it.dist ?: 0) <= radius }
 
-        return AnalysisResult("", headline, exact, nearby, streetMode = false, radius = radius, notes = notes)
+        return AnalysisResult("", headline, exact, nearby, streetMode = false, radius = radius, notes = notes,
+            destLat = lat, destLon = lon)
     }
 
     // ---------- Ort statt Adresse (Flughafen, Bahnhof, Ziel außerhalb Wiens) ----------
@@ -257,7 +266,7 @@ object Analyzer {
         val district = Bezirke.label(pc)
             ?: city?.takeIf { !it.contains("Wien", ignoreCase = true) }?.let { "außerhalb Wiens · $it" }
         return AnalysisResult("📍 $input", headline, exact, nearby, streetMode = false, radius = radius, notes = notes,
-            district = district)
+            district = district, destLat = lat, destLon = lon)
     }
 
     // ---------- Ohne Hausnummer: ganze Gasse ----------
@@ -317,7 +326,9 @@ object Analyzer {
             }
         }
         val list = raw.mapNotNull { toRow(it, now, null) }
-        return AnalysisResult("", title, emptyList(), list, streetMode = true, notes = notes)
+        val center = box?.let { ((it[0] + it[2]) / 2) to ((it[1] + it[3]) / 2) }
+        return AnalysisResult("", title, emptyList(), list, streetMode = true, notes = notes,
+            destLat = center?.first, destLon = center?.second)
     }
 
     // ---------- Hilfsfunktionen ----------

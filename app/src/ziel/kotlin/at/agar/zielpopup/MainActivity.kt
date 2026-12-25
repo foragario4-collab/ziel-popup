@@ -177,7 +177,7 @@ class MainActivity : Activity() {
         val radius = Prefs.radius(this)
         worker.execute {
             val result = try {
-                Analyzer.analyze(text, key, radius)
+                Enrich.apply(this, Analyzer.analyze(text, key, radius), null)
             } catch (e: Exception) {
                 AnalysisResult(
                     "⚠️ Fehler bei der Suche",
@@ -293,6 +293,40 @@ class MainActivity : Activity() {
         displayBox.addView(separator())
         displayBox.addView(row("Unklare (weiß) anzeigen", "Orte ohne bekannte Öffnungszeiten", switch(Prefs.showUnknown(this)) { on ->
             Prefs.setShowUnknown(this, on); redrawResult()
+        }, onClick = null))
+        displayBox.addView(separator())
+
+        // Moschee in der Nähe des Ziels
+        displayBox.addView(row("🕌 Moschee in der Nähe", "Nächste Moschee vom Ziel aus", switch(Prefs.mosqueOn(this)) { on ->
+            Prefs.setMosqueOn(this, on)
+        }, onClick = null))
+        val mosqueLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        mosqueLine.addView(Glass.label(this, "Höchstens", 15f, Glass.TEXT))
+        val minIn = Glass.input(this, "", single = true).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            gravity = Gravity.CENTER
+            setText(Prefs.mosqueMinutes(this@MainActivity).toString())
+            setSelection(text.length)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    s?.toString()?.toIntOrNull()?.takeIf { it > 0 }?.let { Prefs.setMosqueMinutes(this@MainActivity, it) }
+                }
+            })
+        }
+        mosqueLine.addView(minIn, LinearLayout.LayoutParams(dp(76), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = dp(10); rightMargin = dp(10)
+        })
+        mosqueLine.addView(Glass.label(this, "Min.", 15f, Glass.TEXT),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        displayBox.addView(mosqueLine)
+        displayBox.addView(row("Zu Fuß rechnen", "Aus = mit dem Auto (Routenplanung)", switch(Prefs.mosqueWalk(this)) { on ->
+            Prefs.setMosqueWalk(this, on)
         }, onClick = null))
         displayBox.addView(separator())
 
@@ -713,7 +747,7 @@ class MainActivity : Activity() {
         val radius = Prefs.radius(this)
         worker.execute {
             val res = try {
-                Analyzer.analyze(dest, key, radius).copy(etaMin = eta)
+                Enrich.apply(this, Analyzer.analyze(dest, key, radius).copy(etaMin = eta), MystroParser.findTrip(texts))
             } catch (e: Exception) {
                 AnalysisResult("⚠️ Fehler bei der Suche", notes = listOf(e.message ?: ""))
             }

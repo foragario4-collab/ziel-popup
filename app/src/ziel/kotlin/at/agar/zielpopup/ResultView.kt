@@ -31,52 +31,138 @@ object ResultView {
 
     fun header(ctx: Context, r: AnalysisResult): LinearLayout {
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+
+        // Bezirk als kleine Glas-Kapsel über allem
+        if (r.headline != null) r.district?.let { d -> box.addView(pill(ctx, d), wrap(ctx, 0)) }
+
         box.addView(TextView(ctx).apply {
             text = r.headline ?: r.title
-            textSize = 21f
+            textSize = 22f
             setTextColor(Glass.TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            letterSpacing = -0.01f
+            setLineSpacing(0f, 1.05f)
+            setPadding(0, if (r.headline != null && r.district != null) ctx.dp(8) else 0, 0, 0)
         })
-        if (r.headline != null) {
-            if (r.title.isNotBlank()) {
-                // Adresse antippen -> in Google Maps suchen
-                val addrText = r.title.replace(Regex("""^[^\p{L}\p{N}]+"""), "").trim()
-                box.addView(small(ctx, "$addrText  🗺️", 14.5f, Glass.TEXT_SOFT, 3).apply {
-                    isClickable = true
-                    background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, ColorDrawable(Color.WHITE))
-                    contentDescription = "$addrText in Google Maps suchen"
-                    setOnClickListener { openMaps(ctx, addrText) }
+        if (r.headline == null) return box
+
+        if (r.title.isNotBlank()) {
+            // Adresse antippen -> in Google Maps suchen
+            val addrText = r.title.replace(Regex("""^[^\p{L}\p{N}]+"""), "").trim()
+            box.addView(small(ctx, "$addrText  ›", 14.5f, Glass.TEXT_SOFT, 3).apply {
+                isClickable = true
+                background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, ColorDrawable(Color.WHITE))
+                contentDescription = "$addrText in Google Maps öffnen"
+                setOnClickListener { openMaps(ctx, addrText) }
+            })
+        }
+
+        // Kacheln: Ankunft | Taxameter
+        val tiles = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        val fmt = SimpleDateFormat("HH:mm", Locale.GERMAN)
+        val eta = r.etaMin
+        val timeTile = if (eta != null && eta > 0)
+            tile(ctx, "ANKUNFT", fmt.format(Date(r.time + eta * 60_000L)), "in $eta Min.", null)
+        else tile(ctx, "GEPRÜFT", fmt.format(Date(r.time)), null, null)
+        tiles.addView(timeTile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        r.fare?.let { f ->
+            tiles.addView(tile(ctx, "TAXAMETER", f, r.fareDetail, r.fareBand),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.35f).apply {
+                    leftMargin = ctx.dp(8)
                 })
-            }
-            // Bezirk deutlich sichtbar, eigene Zeile
-            r.district?.let { d ->
-                box.addView(TextView(ctx).apply {
-                    text = "🏙️ $d"
-                    textSize = 16f
-                    setTextColor(Glass.TEXT)
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setPadding(0, ctx.dp(3), 0, 0)
-                })
-            }
-            box.addView(small(ctx, timeText(r), 13.5f, Glass.TEXT_SOFT, 2))
-            // Fahrpreis laut Wiener Taxameter
-            r.fare?.let { f ->
-                box.addView(TextView(ctx).apply {
-                    text = f
-                    textSize = 15.5f
-                    setTextColor(Glass.TEXT)
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setPadding(0, ctx.dp(6), 0, 0)
-                })
-            }
-            r.fareBand?.let { box.addView(small(ctx, it, 13f, Glass.TEXT_SOFT, 1)) }
+        }
+        box.addView(tiles, lp(ctx, 12))
+
+        // Nächste Moschee
+        r.mosqueName?.let { name ->
+            box.addView(mosqueTile(ctx, name, r.mosqueDetail, r.mosqueQuery), lp(ctx, 8))
         }
         return box
     }
 
+    /** Kleine Glas-Kapsel, z. B. "2. Bezirk · Leopoldstadt" */
+    private fun pill(ctx: Context, s: String) = TextView(ctx).apply {
+        text = s
+        textSize = 12.5f
+        setTextColor(Glass.TEXT)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        letterSpacing = 0.02f
+        setPadding(ctx.dp(11), ctx.dp(4), ctx.dp(11), ctx.dp(5))
+        background = Glass.surface(ctx, 14, 0x335AC8FA, 0x665AC8FA)
+    }
+
+    /** Glas-Kachel: kleiner Titel in Großbuchstaben, großer Wert, Zusatzzeilen */
+    private fun tile(ctx: Context, caption: String, value: String, sub: String?, sub2: String?) =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(12), ctx.dp(9), ctx.dp(12), ctx.dp(10))
+            background = Glass.surface(ctx, 18, 0x14FFFFFF, 0x40FFFFFF)
+            addView(TextView(ctx).apply {
+                text = caption
+                textSize = 10.5f
+                letterSpacing = 0.08f
+                setTextColor(Glass.TEXT_SOFT)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            addView(TextView(ctx).apply {
+                text = value
+                textSize = 19f
+                setTextColor(Glass.TEXT)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, ctx.dp(1), 0, 0)
+            })
+            sub?.let { addView(small(ctx, it, 12f, Glass.TEXT_SOFT, 1).apply { maxLines = 2 }) }
+            sub2?.let { addView(small(ctx, it, 11.5f, 0x80FFFFFF.toInt(), 2).apply { maxLines = 2 }) }
+        }
+
+    /** Moschee-Kachel: antippen öffnet die Moschee in Google Maps */
+    private fun mosqueTile(ctx: Context, name: String, detail: String?, query: String?) =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(10))
+            val found = query != null
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x33FFFFFF),
+                Glass.surface(ctx, 18, if (found) 0x1F4CD964 else 0x14FFFFFF, if (found) 0x664CD964 else 0x40FFFFFF),
+                null
+            )
+            addView(TextView(ctx).apply { text = "🕌"; textSize = 20f })
+            val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(TextView(ctx).apply {
+                text = name
+                textSize = 15f
+                setTextColor(if (found) Glass.TEXT else Glass.TEXT_SOFT)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            detail?.let { texts.addView(small(ctx, it, 12.5f, Glass.TEXT_SOFT, 1)) }
+            addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                leftMargin = ctx.dp(10)
+            })
+            if (found) {
+                addView(TextView(ctx).apply { text = "›"; textSize = 20f; setTextColor(Glass.TEXT_SOFT) })
+                isClickable = true
+                contentDescription = "$name in Google Maps öffnen"
+                setOnClickListener { openMaps(ctx, query!!) }
+                Glass.pressEffect(this, 0.97f)
+            }
+        }
+
+    private fun wrap(ctx: Context, topDp: Int) = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+    ).apply { topMargin = ctx.dp(topDp) }
+
     /** Öffnet die Adresse in Google Maps (Browser oder Maps-App) */
     fun openMaps(ctx: Context, address: String) {
-        val q = if (address.contains("Wien", ignoreCase = true)) address else "$address, Wien"
+        val isCoord = Regex("""^-?\d+\.\d+,-?\d+\.\d+$""").matches(address)
+        val q = if (isCoord || address.contains("Wien", ignoreCase = true)) address else "$address, Wien"
         val url = "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q)
         try {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

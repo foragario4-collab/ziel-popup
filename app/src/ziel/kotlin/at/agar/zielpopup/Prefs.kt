@@ -32,6 +32,16 @@ object Prefs {
     fun setOnlyOpen(ctx: Context, on: Boolean) = get(ctx).edit().putBoolean("only_open", on).apply()
 
     fun showUnknown(ctx: Context): Boolean = get(ctx).getBoolean("show_unknown", true)
+
+    /** Moschee in der Nähe des Ziels anzeigen */
+    fun mosqueOn(ctx: Context): Boolean = get(ctx).getBoolean("mosque_on", true)
+    fun setMosqueOn(ctx: Context, on: Boolean) = get(ctx).edit().putBoolean("mosque_on", on).apply()
+    /** Höchstens so viele Minuten entfernt (frei wählbar) */
+    fun mosqueMinutes(ctx: Context): Int = get(ctx).getInt("mosque_min", 15).coerceIn(1, 120)
+    fun setMosqueMinutes(ctx: Context, m: Int) = get(ctx).edit().putInt("mosque_min", m.coerceIn(1, 120)).apply()
+    /** true = zu Fuß, false = mit dem Auto */
+    fun mosqueWalk(ctx: Context): Boolean = get(ctx).getBoolean("mosque_walk", false)
+    fun setMosqueWalk(ctx: Context, on: Boolean) = get(ctx).edit().putBoolean("mosque_walk", on).apply()
     fun setShowUnknown(ctx: Context, on: Boolean) = get(ctx).edit().putBoolean("show_unknown", on).apply()
 
     const val RADIUS_MIN = 0   // 0 = kein Umkreis, nur die Adresse selbst
