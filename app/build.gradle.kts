@@ -15,7 +15,7 @@ android {
         targetSdk = 34
         // Build-Nummer kommt von GitHub (-PbuildNumber=…) – daran erkennt die App ihre Updates
         versionCode = 1000 + buildNumber
-        versionName = "3.7"
+        versionName = "3.8"
     }
 
     // Fester Schlüssel, damit neue Versionen einfach drüber installiert werden können
@@ -37,7 +37,7 @@ android {
             java.setSrcDirs(listOf("src/ziel/kotlin"))
             kotlin.setSrcDirs(listOf("src/ziel/kotlin"))
             res.setSrcDirs(listOf("src/ziel/res"))
-            assets.setSrcDirs(emptyList<String>())
+            assets.setSrcDirs(listOf("src/ziel/assets"))
             resources.setSrcDirs(emptyList<String>())
         }
     }

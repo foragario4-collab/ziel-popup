@@ -133,6 +133,9 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(frame)
+        // Google Sans für alle Texte – auch für später eingefügte Zeilen
+        Fonts.applyTree(frame)
+        frame.viewTreeObserver.addOnGlobalLayoutListener { Fonts.applyTree(frame) }
         enableRealBlur(frame)
         animateIn(root)
     }
@@ -767,11 +770,15 @@ class MainActivity : Activity() {
     /** Dialog im Glas-Look: dunkle Glasfläche, Knöpfe in der Akzentfarbe */
     private fun AlertDialog.glassy(): AlertDialog {
         window?.setBackgroundDrawable(InsetDrawable(
-            Glass.surface(this@MainActivity, 28, 0xF2141626.toInt(), 0x80FFFFFF.toInt()), dp(16)
+            GradientDrawable().apply {
+                cornerRadius = dp(28).toFloat()
+                setColor(0xFF1E2026.toInt())
+            }, dp(16)
         ))
         for (b in intArrayOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) {
             getButton(b)?.setTextColor(accent)
         }
+        Fonts.applyTree(window?.decorView)
         return this
     }
 
@@ -864,16 +871,20 @@ class MainActivity : Activity() {
     private fun card(padV: Int): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(18), dp(padV), dp(18), dp(padV))
-        background = Glass.surface(this@MainActivity, 26)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(0xFF1A1C21.toInt())
+        }
     }
 
-    private fun sectionTitle(s: String) = Glass.label(this, s.uppercase(), 13f).apply {
-        letterSpacing = 0.06f
-        setPadding(dp(6), 0, 0, 0)
+    private fun sectionTitle(s: String) = Glass.label(this, s, 14f, Glass.ACCENT).apply {
+        typeface = Fonts.medium(this@MainActivity)
+        letterSpacing = 0.01f
+        setPadding(dp(8), 0, 0, 0)
     }
 
     private fun separator() = View(this).apply {
-        background = ColorDrawable(0x1FFFFFFF)
+        background = ColorDrawable(0x14FFFFFF)
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
     }
 
@@ -928,10 +939,9 @@ class MainActivity : Activity() {
 
     private fun buildBackdrop(frame: FrameLayout) {
         frame.background = Glass.backdrop()
+        // nur ein zarter blauer Schimmer oben – ruhig und modern
         val blobs = listOf(
-            Triple(0xE63A5BFF.toInt(), 460, Pair(-150, -80)),
-            Triple(0xD9B23CFF.toInt(), 420, Pair(170, 330)),
-            Triple(0xD900C2A8.toInt(), 460, Pair(-150, 680))
+            Triple(0x553A6FD8, 520, Pair(-120, -220))
         )
         for ((color, size, pos) in blobs) {
             val b = Glass.blob(this, color, size)
@@ -949,7 +959,7 @@ class MainActivity : Activity() {
         window.setBackgroundBlurRadius(dp(70))
         frame.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xB30A0B14.toInt(), 0x990D0F1E.toInt(), 0xB30A0B14.toInt())
+            intArrayOf(0xE6101114.toInt(), 0xE00E0F12.toInt(), 0xEB0B0C0E.toInt())
         )
     }
 

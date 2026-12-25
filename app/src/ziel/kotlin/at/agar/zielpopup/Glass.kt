@@ -34,15 +34,17 @@ import android.widget.TextView
 
 /** "Liquid Glass"-Look: durchscheinende Flächen, feiner heller Rand, Glanz oben */
 object Glass {
-    val TEXT = 0xFFFFFFFF.toInt()
-    val TEXT_SOFT = 0xB3FFFFFF.toInt()
+    val TEXT = 0xFFF1F2F6.toInt()
+    val TEXT_SOFT = 0xFFAEB2BC.toInt()
+    /** Schrift auf Akzent-Flächen */
+    val ON_ACCENT = 0xFF0A2A5E.toInt()
     val GREEN = 0xFF8DF5A6.toInt()
     val GREY = 0xFFC9CBD6.toInt()
     val RED = 0xFFFF9C8F.toInt()
     val ORANGE = 0xFFFFC46B.toInt()
 
     /** Akzentfarbe (Hellblau wie bei Private Lock) */
-    val ACCENT = 0xFF5AC8FA.toInt()
+    val ACCENT = 0xFFA8C7FA.toInt()
 
     /** LED-Farben im Popup: grün offen, rot geschlossen, weiß unklar */
     val LED_GREEN = 0xFF4CD964.toInt()
@@ -75,12 +77,19 @@ object Glass {
     fun button(ctx: Context, label: String, primary: Boolean = false, onClick: () -> Unit) =
         TextView(ctx).apply {
             text = label
-            textSize = 16f
-            setTextColor(TEXT)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = 15.5f
+            setTextColor(if (primary) ON_ACCENT else TEXT)
+            typeface = Fonts.medium(context)
+            letterSpacing = 0.01f
             gravity = Gravity.CENTER
-            setPadding(ctx.dp(18), ctx.dp(14), ctx.dp(18), ctx.dp(14))
-            background = pressable(ctx, 28, if (primary) 0x665AC8FA else 0x22FFFFFF)
+            setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
+            background = RippleDrawable(
+                ColorStateList.valueOf(if (primary) 0x33000000 else 0x26FFFFFF),
+                GradientDrawable().apply {
+                    cornerRadius = ctx.dp(28).toFloat()
+                    setColor(if (primary) ACCENT else 0xFF2A2D35.toInt())
+                }, null
+            )
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }
@@ -103,11 +112,15 @@ object Glass {
 
     fun input(ctx: Context, hintText: String, single: Boolean) = EditText(ctx).apply {
         hint = hintText
-        setHintTextColor(0x80FFFFFF.toInt())
+        setHintTextColor(0xFF7D828D.toInt())
         setTextColor(TEXT)
         textSize = 17f
         setSingleLine(single)
-        background = surface(ctx, 20, 0x14FFFFFF, 0x4DFFFFFF)
+        typeface = Fonts.regular(ctx)
+        background = GradientDrawable().apply {
+            cornerRadius = ctx.dp(18).toFloat()
+            setColor(0xFF23262D.toInt())
+        }
         setPadding(ctx.dp(18), ctx.dp(14), ctx.dp(18), ctx.dp(14))
     }
 
@@ -116,13 +129,13 @@ object Glass {
             text = s
             textSize = sizeSp
             setTextColor(color)
-            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            if (bold) typeface = Fonts.bold(context)
         }
 
     /** Hintergrund der App: tiefer Farbverlauf */
     fun backdrop(): Drawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0xFF0A0B14.toInt(), 0xFF0D0F1E.toInt(), 0xFF0A0B14.toInt())
+        intArrayOf(0xFF101114.toInt(), 0xFF0E0F12.toInt(), 0xFF0B0C0E.toInt())
     )
 
     /** Weiche Farbkugel: Farbverlauf zur Mitte hin, läuft am Rand unsichtbar aus (keine harten Kanten) */
@@ -185,11 +198,17 @@ class GlassDrawable(
         )
     }
 
+    private val hairPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = strokeW.coerceAtMost(2f)
+        // moderner Look: Rand nur ganz zart, Farbe vom Rand übernehmen
+        val a = ((rim ushr 24) * 0.28f).toInt().coerceIn(0x10, 0x30)
+        color = (a shl 24) or (rim and 0x00FFFFFF)
+    }
+
     override fun draw(c: Canvas) {
         c.drawRoundRect(rect, radius, radius, fillPaint)
-        c.drawRoundRect(rect, radius, radius, sheenPaint)
-        c.drawRoundRect(rect, radius, radius, glowPaint)
-        c.drawRoundRect(rect, radius, radius, rimPaint)
+        c.drawRoundRect(rect, radius, radius, hairPaint)
     }
 
     override fun getOutline(outline: Outline) {
@@ -282,13 +301,16 @@ class GlassSwitch(ctx: Context) : View(ctx) {
         val h = height.toFloat()
         val p = pos.coerceIn(0f, 1f)
         r.set(0f, 0f, w, h)
-        trackPaint.color = evaluator.evaluate(p, offColor, Glass.ACCENT) as Int
+        trackPaint.color = evaluator.evaluate(p, 0xFF2A2D35.toInt(), Glass.ACCENT) as Int
         c.drawRoundRect(r, h / 2, h / 2, trackPaint)
         val half = rimPaint.strokeWidth / 2
         r.set(half, half, w - half, h - half)
+        rimPaint.color = evaluator.evaluate(p, 0xFF5F636E.toInt(), Glass.ACCENT) as Int
         c.drawRoundRect(r, h / 2, h / 2, rimPaint)
 
-        val inset = context.dp(2).toFloat()
+        // Knopf: aus = klein und grau, an = groß und dunkelblau
+        knobPaint.color = evaluator.evaluate(p, 0xFF8E929C.toInt(), Glass.ON_ACCENT) as Int
+        val inset = context.dp(4).toFloat() - p * context.dp(1)
         val kh = h - inset * 2
         val kw = kh + stretch * context.dp(7)
         val minX = inset
@@ -296,7 +318,6 @@ class GlassSwitch(ctx: Context) : View(ctx) {
         val x = (minX + (maxX - minX) * pos).coerceIn(inset / 2, w - inset / 2 - kw)
         val drop = context.dp(1).toFloat() * 1.5f
         r.set(x, inset + drop, x + kw, inset + kh + drop)
-        c.drawRoundRect(r, kh / 2, kh / 2, shadowPaint)
         r.set(x, inset, x + kw, inset + kh)
         c.drawRoundRect(r, kh / 2, kh / 2, knobPaint)
     }
@@ -326,7 +347,7 @@ class GlassSegmented(
     private var stretchAnim: ValueAnimator? = null
     private val items = ArrayList<TextView>()
     private val thumb = GlassDrawable(
-        ctx.dp(14).toFloat(), 0x38FFFFFF, 0xCCFFFFFF.toInt(), ctx.dp(1).toFloat().coerceAtLeast(1.5f)
+        ctx.dp(18).toFloat(), 0xFF3A3F4B.toInt(), 0x00FFFFFF, ctx.dp(1).toFloat()
     )
 
     init {
@@ -334,8 +355,8 @@ class GlassSegmented(
         val pad = ctx.dp(4)
         setPadding(pad, pad, pad, pad)
         background = GradientDrawable().apply {
-            cornerRadius = ctx.dp(18).toFloat()
-            setColor(0x40000000)
+            cornerRadius = ctx.dp(22).toFloat()
+            setColor(0xFF1E2026.toInt())
         }
         setWillNotDraw(false)
         labels.forEachIndexed { i, s ->
@@ -343,7 +364,7 @@ class GlassSegmented(
                 text = s
                 textSize = 15f
                 setTextColor(Glass.TEXT)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                typeface = Fonts.medium(context)
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -427,7 +448,7 @@ class GlassChip(
     }
 
     private fun refresh() {
-        background = if (isOn) Glass.surface(context, 18, 0x405AC8FA, 0xCC9FE3FF.toInt())
+        background = if (isOn) Glass.surface(context, 18, 0x40A8C7FA, 0xCC9FE3FF.toInt())
         else Glass.surface(context, 18, 0x0FFFFFFF, 0x40FFFFFF)
         animate().alpha(if (isOn) 1f else 0.6f).setDuration(200).start()
     }
@@ -492,11 +513,15 @@ class LiquidGlassDrawable(
         )
     }
 
+    private val hair = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = rimW.coerceAtMost(2f)
+        color = 0x1FFFFFFF
+    }
+
     override fun draw(c: Canvas) {
         c.drawRoundRect(rect, radius, radius, fillPaint)
-        c.drawRoundRect(rect, radius, radius, tintPaint)
-        c.drawRoundRect(inner, radius - rimW, radius - rimW, innerPaint)
-        c.drawRoundRect(rect, radius, radius, rimPaint)
+        c.drawRoundRect(rect, radius, radius, hair)
     }
 
     override fun getOutline(outline: Outline) {

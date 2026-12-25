@@ -22,6 +22,25 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Schrift Google Sans laden (SIL Open Font License)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/ziel/assets/fonts
+          for d in googlesans googlesansflex; do
+            list=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/google/fonts/contents/ofl/$d" || true)
+            url=$(echo "$list" | jq -r '[.[]? | select(.name|endswith(".ttf")) | select(.name|test("Italic")|not)][0].download_url // empty')
+            if [ -n "$url" ]; then
+              curl -fsSL "$url" -o app/src/ziel/assets/fonts/gsans.ttf
+              lic=$(echo "$list" | jq -r '[.[]? | select(.name=="OFL.txt")][0].download_url // empty')
+              [ -n "$lic" ] && curl -fsSL "$lic" -o app/src/ziel/assets/fonts/OFL.txt
+              echo "Schrift geladen: $url"
+              break
+            fi
+          done
+          test -s app/src/ziel/assets/fonts/gsans.ttf
+          ls -la app/src/ziel/assets/fonts
+
       - name: APK bauen
         run: gradle assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }}
 

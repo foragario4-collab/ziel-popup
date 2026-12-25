@@ -39,7 +39,7 @@ object ResultView {
             text = r.headline ?: r.title
             textSize = 22f
             setTextColor(Glass.TEXT)
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            typeface = Fonts.bold(context)
             letterSpacing = -0.01f
             setLineSpacing(0f, 1.05f)
             setPadding(0, if (r.headline != null && r.district != null) ctx.dp(8) else 0, 0, 0)
@@ -88,10 +88,10 @@ object ResultView {
         text = s
         textSize = 12.5f
         setTextColor(Glass.TEXT)
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = Fonts.medium(context)
         letterSpacing = 0.02f
         setPadding(ctx.dp(11), ctx.dp(4), ctx.dp(11), ctx.dp(5))
-        background = Glass.surface(ctx, 14, 0x335AC8FA, 0x665AC8FA)
+        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(14).toFloat(); setColor(0xFF243A5E.toInt()) }
     }
 
     /** Glas-Kachel: kleiner Titel in Großbuchstaben, großer Wert, Zusatzzeilen */
@@ -99,19 +99,19 @@ object ResultView {
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ctx.dp(12), ctx.dp(9), ctx.dp(12), ctx.dp(10))
-            background = Glass.surface(ctx, 18, 0x14FFFFFF, 0x40FFFFFF)
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(0xFF262931.toInt()) }
             addView(TextView(ctx).apply {
                 text = caption
-                textSize = 10.5f
-                letterSpacing = 0.08f
+                textSize = 11f
+                letterSpacing = 0.06f
                 setTextColor(Glass.TEXT_SOFT)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                typeface = Fonts.medium(context)
             })
             addView(TextView(ctx).apply {
                 text = value
                 textSize = 19f
                 setTextColor(Glass.TEXT)
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                typeface = Fonts.bold(context)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(0, ctx.dp(1), 0, 0)
@@ -129,7 +129,7 @@ object ResultView {
             val found = query != null
             background = RippleDrawable(
                 ColorStateList.valueOf(0x33FFFFFF),
-                Glass.surface(ctx, 18, if (found) 0x1F4CD964 else 0x14FFFFFF, if (found) 0x664CD964 else 0x40FFFFFF),
+                android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(if (found) 0xFF1D3B2B.toInt() else 0xFF262931.toInt()) },
                 null
             )
             addView(TextView(ctx).apply { text = "🕌"; textSize = 20f })
@@ -138,7 +138,7 @@ object ResultView {
                 text = name
                 textSize = 15f
                 setTextColor(if (found) Glass.TEXT else Glass.TEXT_SOFT)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                typeface = Fonts.medium(context)
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
@@ -332,7 +332,7 @@ object ResultView {
             text = if (where != null) "${row.name} · $where" else row.name
             textSize = 16.5f
             setTextColor(Glass.TEXT)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = Fonts.medium(context)
             setPadding(0, ctx.dp(1), 0, ctx.dp(1))
         })
         texts.addView(TextView(ctx).apply {

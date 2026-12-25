@@ -69,7 +69,7 @@ object OverlayPopup {
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ctx.dp(20), ctx.dp(14), ctx.dp(14), ctx.dp(16))
-            background = LiquidGlassDrawable(ctx.dp(34).toFloat(), 0xC7141A2A.toInt(), ctx.dp(1).toFloat() * 1.5f)
+            background = LiquidGlassDrawable(ctx.dp(32).toFloat(), 0xF71A1C21.toInt(), ctx.dp(1).toFloat())
             elevation = ctx.dp(14).toFloat()
         }
 
@@ -87,7 +87,7 @@ object OverlayPopup {
             gravity = Gravity.CENTER
             background = android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x40FFFFFF),
-                LiquidGlassDrawable(ctx.dp(18).toFloat(), 0x26FFFFFF, ctx.dp(1).toFloat() * 1.5f), null
+                LiquidGlassDrawable(ctx.dp(18).toFloat(), 0xFF2A2D35.toInt(), ctx.dp(1).toFloat()), null
             )
             contentDescription = "Schließen"
             setOnClickListener { hide(ctx, "✕ gedrückt") }
@@ -169,6 +169,7 @@ object OverlayPopup {
         }
         softShadows(box)
         try {
+            Fonts.applyTree(box)
             wm.addView(box, params)
         } catch (e: Exception) {
             status(ctx, "Popup-Fehler: ${e.javaClass.simpleName} ${e.message ?: ""}")
