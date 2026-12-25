@@ -71,8 +71,29 @@ object Glass {
     fun surface(ctx: Context, radiusDp: Int, fill: Int = 0x17FFFFFF, stroke: Int = 0x99FFFFFF.toInt()): Drawable =
         GlassDrawable(ctx.dp(radiusDp).toFloat(), fill, stroke, ctx.dp(1).toFloat().coerceAtLeast(1.5f))
 
+    /** Runde Antipp-Markierung: füllt die ganze Fläche mit runden Ecken aus (nie eckig) */
+    fun ripple(ctx: Context, radiusDp: Int, color: Int = 0x24FFFFFF, content: Drawable? = null): RippleDrawable =
+        RippleDrawable(
+            ColorStateList.valueOf(color),
+            content,
+            GradientDrawable().apply {
+                cornerRadius = ctx.dp(radiusDp).toFloat()
+                setColor(Color.WHITE)
+            }
+        )
+
+    /** Zeile etwas über den Kartenrand ziehen, damit die Markierung die ganze Breite füllt */
+    fun bleed(ctx: Context, v: View, dpX: Int) {
+        v.setPadding(v.paddingLeft + ctx.dp(dpX), v.paddingTop, v.paddingRight + ctx.dp(dpX), v.paddingBottom)
+        val lp = (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)
+            ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.leftMargin -= ctx.dp(dpX)
+        lp.rightMargin -= ctx.dp(dpX)
+        v.layoutParams = lp
+    }
+
     fun pressable(ctx: Context, radiusDp: Int, fill: Int, stroke: Int = 0x66FFFFFF): Drawable =
-        RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), surface(ctx, radiusDp, fill, stroke), null)
+        ripple(ctx, radiusDp, 0x33FFFFFF, surface(ctx, radiusDp, fill, stroke))
 
     fun button(ctx: Context, label: String, primary: Boolean = false, onClick: () -> Unit) =
         TextView(ctx).apply {
@@ -83,12 +104,11 @@ object Glass {
             letterSpacing = 0.01f
             gravity = Gravity.CENTER
             setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
-            background = RippleDrawable(
-                ColorStateList.valueOf(if (primary) 0x33000000 else 0x26FFFFFF),
+            background = ripple(ctx, 28, if (primary) 0x33000000 else 0x26FFFFFF,
                 GradientDrawable().apply {
                     cornerRadius = ctx.dp(28).toFloat()
                     setColor(if (primary) ACCENT else 0xFF2A2D35.toInt())
-                }, null
+                }
             )
             isClickable = true
             isFocusable = true

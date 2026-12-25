@@ -248,10 +248,11 @@ class MainActivity : Activity() {
         r.addView(Glass.label(this, if (onClick != null) "$state  ›" else state, 15f, color))
         if (onClick != null) {
             r.isClickable = true
-            r.background = RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null, ColorDrawable(Color.WHITE))
+            r.background = Glass.ripple(this, 16)
             r.setOnClickListener { haptic(it); onClick() }
             Glass.pressEffect(r, 0.98f)
         }
+        Glass.bleed(this, r, 12)
         statusBox.addView(r)
     }
 
@@ -916,12 +917,11 @@ class MainActivity : Activity() {
         }
         if (onClick != null) {
             r.isClickable = true
-            r.background = RippleDrawable(
-                ColorStateList.valueOf(0x22FFFFFF), null, ColorDrawable(Color.WHITE)
-            )
+            r.background = Glass.ripple(this, 16)
             r.setOnClickListener { haptic(it); onClick() }
             Glass.pressEffect(r, 0.98f)
         }
+        Glass.bleed(this, r, 12)
         return r
     }
 

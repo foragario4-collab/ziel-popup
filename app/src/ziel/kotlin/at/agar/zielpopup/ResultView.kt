@@ -49,9 +49,14 @@ object ResultView {
         if (r.title.isNotBlank()) {
             // Adresse antippen -> in Google Maps suchen
             val addrText = r.title.replace(Regex("""^[^\p{L}\p{N}]+"""), "").trim()
-            box.addView(small(ctx, "$addrText  ›", 14.5f, Glass.TEXT_SOFT, 3).apply {
+            box.addView(small(ctx, "$addrText  ›", 14.5f, Glass.TEXT_SOFT, 0).apply {
                 isClickable = true
-                background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, ColorDrawable(Color.WHITE))
+                setPadding(0, ctx.dp(5), 0, ctx.dp(5))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = ctx.dp(1) }
+                Glass.bleed(ctx, this, 8)
+                background = Glass.ripple(ctx, 12, 0x33FFFFFF)
                 contentDescription = "$addrText in Google Maps öffnen"
                 setOnClickListener { openMaps(ctx, addrText) }
             })
@@ -127,10 +132,8 @@ object ResultView {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(10))
             val found = query != null
-            background = RippleDrawable(
-                ColorStateList.valueOf(0x33FFFFFF),
-                android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(if (found) 0xFF1D3B2B.toInt() else 0xFF262931.toInt()) },
-                null
+            background = Glass.ripple(ctx, 20, 0x33FFFFFF,
+                android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(if (found) 0xFF1D3B2B.toInt() else 0xFF262931.toInt()) }
             )
             addView(TextView(ctx).apply { text = "🕌"; textSize = 20f })
             val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -184,7 +187,25 @@ object ResultView {
 
     // ---------------------------------------------------------------- Liste
 
+    private const val BLEED = "bleed"
+
+    /** Liste; antippbare Zeilen werden über den Rand gezogen, damit die runde Markierung die ganze Breite füllt */
     fun body(ctx: Context, r: AnalysisResult): LinearLayout {
+        val list = bodyInner(ctx, r)
+        for (i in 0 until list.childCount) {
+            val c = list.getChildAt(i)
+            if (c.tag == BLEED) {
+                (c.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let {
+                    it.leftMargin -= ctx.dp(8)
+                    it.rightMargin -= ctx.dp(8)
+                    c.layoutParams = it
+                }
+            }
+        }
+        return list
+    }
+
+    private fun bodyInner(ctx: Context, r: AnalysisResult): LinearLayout {
         val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         // Adresse des Ziels ohne Symbol – für die Google-Suche beim Antippen
         val addr = r.title.replace(Regex("""^[^\p{L}\p{N}]+"""), "").trim()
@@ -308,7 +329,9 @@ object ResultView {
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         v.isClickable = true
         v.isFocusable = true
-        v.background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, ColorDrawable(Color.WHITE))
+        v.background = Glass.ripple(ctx, 14, 0x33FFFFFF)
+        v.setPadding(v.paddingLeft + ctx.dp(8), v.paddingTop, v.paddingRight + ctx.dp(8), v.paddingBottom)
+        v.tag = BLEED
         v.contentDescription = "$name bei Google suchen"
         v.setOnClickListener { searchGoogle(ctx, name, addr) }
     }

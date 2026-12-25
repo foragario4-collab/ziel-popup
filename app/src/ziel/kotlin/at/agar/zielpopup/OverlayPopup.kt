@@ -85,10 +85,8 @@ object OverlayPopup {
             textSize = 15f
             setTextColor(Glass.TEXT)
             gravity = Gravity.CENTER
-            background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x40FFFFFF),
-                LiquidGlassDrawable(ctx.dp(18).toFloat(), 0xFF2A2D35.toInt(), ctx.dp(1).toFloat()), null
-            )
+            background = Glass.ripple(ctx, 18, 0x40FFFFFF,
+                LiquidGlassDrawable(ctx.dp(18).toFloat(), 0xFF2A2D35.toInt(), ctx.dp(1).toFloat()))
             contentDescription = "Schließen"
             setOnClickListener { hide(ctx, "✕ gedrückt") }
             Glass.pressEffect(this, 0.88f)
