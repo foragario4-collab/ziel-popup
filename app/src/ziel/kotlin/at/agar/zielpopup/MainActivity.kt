@@ -53,6 +53,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Glass.refresh(this)
         OsmClient.init(applicationContext)
         GoogleClient.init(applicationContext)
 
@@ -61,7 +62,8 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                    (if (Glass.isDark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
 
         val frame = FrameLayout(this)
         buildBackdrop(frame)
@@ -107,6 +109,19 @@ class MainActivity : Activity() {
         root.addView(sectionTitle("Zuletzt geprüft"), lp(dp(28)))
         historyBox = card(4)
         root.addView(historyBox, lp(dp(8)))
+
+        // Darstellung: automatisch / dunkel / hell
+        root.addView(sectionTitle("Darstellung"), lp(dp(28)))
+        val themeBox = card(14)
+        themeBox.addView(GlassSegmented(this, listOf("Automatisch", "Dunkel", "Hell"), Prefs.theme(this)) { i ->
+            Prefs.setTheme(this@MainActivity, i)
+            OverlayPopup.hide(this@MainActivity, "Darstellung geändert")
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ recreate() }, 280L)
+        }, lp(0))
+        themeBox.addView(Glass.label(this, "Automatisch = wie am Handy eingestellt · gilt auch für das Popup", 12.5f).apply {
+            setPadding(dp(4), dp(10), 0, 0)
+        })
+        root.addView(themeBox, lp(dp(8)))
 
         // Anzeige im Popup: Sortieren, Filter, Umkreis, Kategorien
         root.addView(sectionTitle("Anzeige im Popup"), lp(dp(28)))
@@ -350,7 +365,7 @@ class MainActivity : Activity() {
             max = (Prefs.RADIUS_MAX - Prefs.RADIUS_MIN) / step
             progress = (Prefs.radius(this@MainActivity) - Prefs.RADIUS_MIN) / step
             progressTintList = ColorStateList.valueOf(accent)
-            progressBackgroundTintList = ColorStateList.valueOf(0x55FFFFFF)
+            progressBackgroundTintList = ColorStateList.valueOf(Glass.ink(0x55FFFFFF))
             thumb = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.WHITE)
@@ -766,14 +781,14 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- Dialoge
 
-    private fun dialog() = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+    private fun dialog() = AlertDialog.Builder(this, if (Glass.isDark) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
 
     /** Dialog im Glas-Look: dunkle Glasfläche, Knöpfe in der Akzentfarbe */
     private fun AlertDialog.glassy(): AlertDialog {
         window?.setBackgroundDrawable(InsetDrawable(
             GradientDrawable().apply {
                 cornerRadius = dp(28).toFloat()
-                setColor(0xFF1E2026.toInt())
+                setColor(Glass.DIALOG)
             }, dp(16)
         ))
         for (b in intArrayOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) {
@@ -874,7 +889,7 @@ class MainActivity : Activity() {
         setPadding(dp(18), dp(padV), dp(18), dp(padV))
         background = GradientDrawable().apply {
             cornerRadius = dp(28).toFloat()
-            setColor(0xFF1A1C21.toInt())
+            setColor(Glass.CARD)
         }
     }
 
@@ -885,7 +900,7 @@ class MainActivity : Activity() {
     }
 
     private fun separator() = View(this).apply {
-        background = ColorDrawable(0x14FFFFFF)
+        background = ColorDrawable(Glass.ink(0x14FFFFFF))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
     }
 
@@ -907,7 +922,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(12))
         }
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(Glass.label(this, title, 17f, if (danger) 0xFFFF8A80.toInt() else Glass.TEXT))
+        texts.addView(Glass.label(this, title, 17f, if (danger) Glass.DANGER else Glass.TEXT))
         if (subtitle != null) texts.addView(Glass.label(this, subtitle, 13f), lp(dp(2)))
         r.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (trailing != null) {
@@ -941,7 +956,7 @@ class MainActivity : Activity() {
         frame.background = Glass.backdrop()
         // nur ein zarter blauer Schimmer oben – ruhig und modern
         val blobs = listOf(
-            Triple(0x553A6FD8, 520, Pair(-120, -220))
+            Triple(Glass.BLOB, 520, Pair(-120, -220))
         )
         for ((color, size, pos) in blobs) {
             val b = Glass.blob(this, color, size)
@@ -959,7 +974,8 @@ class MainActivity : Activity() {
         window.setBackgroundBlurRadius(dp(70))
         frame.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xE6101114.toInt(), 0xE00E0F12.toInt(), 0xEB0B0C0E.toInt())
+            if (Glass.isDark) intArrayOf(0xE6101114.toInt(), 0xE00E0F12.toInt(), 0xEB0B0C0E.toInt())
+            else intArrayOf(0xE6F6F7FA.toInt(), 0xE0F1F3F7.toInt(), 0xEBEDEFF3.toInt())
         )
     }
 

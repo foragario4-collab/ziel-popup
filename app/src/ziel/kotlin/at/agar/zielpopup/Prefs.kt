@@ -33,6 +33,10 @@ object Prefs {
 
     fun showUnknown(ctx: Context): Boolean = get(ctx).getBoolean("show_unknown", true)
 
+    /** Darstellung: 0 = automatisch (wie das Handy), 1 = dunkel, 2 = hell */
+    fun theme(ctx: Context): Int = get(ctx).getInt("theme", 0)
+    fun setTheme(ctx: Context, t: Int) = get(ctx).edit().putInt("theme", t).apply()
+
     /** Moschee in der Nähe des Ziels anzeigen */
     fun mosqueOn(ctx: Context): Boolean = get(ctx).getBoolean("mosque_on", true)
     fun setMosqueOn(ctx: Context, on: Boolean) = get(ctx).edit().putBoolean("mosque_on", on).apply()

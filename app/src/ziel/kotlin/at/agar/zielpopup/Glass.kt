@@ -34,17 +34,59 @@ import android.widget.TextView
 
 /** "Liquid Glass"-Look: durchscheinende Flächen, feiner heller Rand, Glanz oben */
 object Glass {
-    val TEXT = 0xFFF1F2F6.toInt()
-    val TEXT_SOFT = 0xFFAEB2BC.toInt()
+    /** Dunkel- oder Hellmodus – vor dem Aufbau jeder Ansicht mit refresh() bestimmen */
+    @Volatile var isDark = true
+        private set
+
+    fun refresh(ctx: Context) {
+        isDark = when (Prefs.theme(ctx)) {
+            1 -> true
+            2 -> false
+            else -> (ctx.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_NO
+        }
+    }
+
+    private fun c(dark: Long, light: Long): Int = (if (isDark) dark else light).toInt()
+
+    val TEXT get() = c(0xFFF1F2F6, 0xFF1B1C20)
+    val TEXT_SOFT get() = c(0xFFAEB2BC, 0xFF5F6470)
+    val TEXT_FAINT get() = c(0xFF8A8F99, 0xFF80858F)
     /** Schrift auf Akzent-Flächen */
-    val ON_ACCENT = 0xFF0A2A5E.toInt()
-    val GREEN = 0xFF8DF5A6.toInt()
-    val GREY = 0xFFC9CBD6.toInt()
-    val RED = 0xFFFF9C8F.toInt()
-    val ORANGE = 0xFFFFC46B.toInt()
+    val ON_ACCENT get() = c(0xFF0A2A5E, 0xFFFFFFFF)
+    val GREEN get() = c(0xFF8DF5A6, 0xFF146C2E)
+    val GREY get() = c(0xFFC9CBD6, 0xFF6B6F7A)
+    val RED get() = c(0xFFFF9C8F, 0xFFB3261E)
+    val ORANGE get() = c(0xFFFFC46B, 0xFF8A5300)
+    val DANGER get() = c(0xFFFF8A80, 0xFFB3261E)
+
+    /** Flächen */
+    val CARD get() = c(0xFF1A1C21, 0xFFFFFFFF)
+    val FIELD get() = c(0xFF262931, 0xFFEEF0F4)
+    val BUTTON2 get() = c(0xFF2A2D35, 0xFFE6E8ED)
+    val POPUP get() = c(0xF71A1C21, 0xF7FFFFFF)
+    val DIALOG get() = c(0xFF1E2026, 0xFFFFFFFF)
+    val SEG_BG get() = c(0xFF1E2026, 0xFFE6E8ED)
+    val SEG_THUMB get() = c(0xFF3A3F4B, 0xFFFFFFFF)
+    val SW_TRACK_OFF get() = c(0xFF2A2D35, 0xFFE2E4EA)
+    val SW_RIM_OFF get() = c(0xFF5F636E, 0xFF8E929C)
+    val SW_KNOB_OFF get() = c(0xFF8E929C, 0xFF6B6F7A)
+    val HINT get() = c(0xFF7D828D, 0xFF8A8F99)
+    val PILL get() = c(0xFF243A5E, 0xFFD3E3FD)
+    val PILL_TEXT get() = c(0xFFF1F2F6, 0xFF0A2A5E)
+    val MOSQUE get() = c(0xFF1D3B2B, 0xFFDDF3E4)
+    val BLOB get() = c(0x553A6FD8, 0x2E3A6FD8)
+
+    /** Durchsichtiges Weiß (für Dunkel) wird im Hellmodus zu durchsichtigem Schwarz */
+    fun ink(color: Int): Int {
+        if (isDark) return color
+        val a = color ushr 24
+        if (a == 0xFF || (color and 0x00FFFFFF) != 0x00FFFFFF) return color
+        return ((a * 0.55f).toInt().coerceIn(0x0A, 0xFF) shl 24)
+    }
 
     /** Akzentfarbe (Hellblau wie bei Private Lock) */
-    val ACCENT = 0xFFA8C7FA.toInt()
+    val ACCENT get() = c(0xFFA8C7FA, 0xFF0B57D0)
 
     /** LED-Farben im Popup: grün offen, rot geschlossen, weiß unklar */
     val LED_GREEN = 0xFF4CD964.toInt()
@@ -69,12 +111,12 @@ object Glass {
 
     /** Glasfläche: Füllung + Glanzverlauf + heller Rand */
     fun surface(ctx: Context, radiusDp: Int, fill: Int = 0x17FFFFFF, stroke: Int = 0x99FFFFFF.toInt()): Drawable =
-        GlassDrawable(ctx.dp(radiusDp).toFloat(), fill, stroke, ctx.dp(1).toFloat().coerceAtLeast(1.5f))
+        GlassDrawable(ctx.dp(radiusDp).toFloat(), ink(fill), ink(stroke), ctx.dp(1).toFloat().coerceAtLeast(1.5f))
 
     /** Runde Antipp-Markierung: füllt die ganze Fläche mit runden Ecken aus (nie eckig) */
     fun ripple(ctx: Context, radiusDp: Int, color: Int = 0x24FFFFFF, content: Drawable? = null): RippleDrawable =
         RippleDrawable(
-            ColorStateList.valueOf(color),
+            ColorStateList.valueOf(ink(color)),
             content,
             GradientDrawable().apply {
                 cornerRadius = ctx.dp(radiusDp).toFloat()
@@ -107,7 +149,7 @@ object Glass {
             background = ripple(ctx, 28, if (primary) 0x33000000 else 0x26FFFFFF,
                 GradientDrawable().apply {
                     cornerRadius = ctx.dp(28).toFloat()
-                    setColor(if (primary) ACCENT else 0xFF2A2D35.toInt())
+                    setColor(if (primary) ACCENT else BUTTON2)
                 }
             )
             isClickable = true
@@ -132,14 +174,14 @@ object Glass {
 
     fun input(ctx: Context, hintText: String, single: Boolean) = EditText(ctx).apply {
         hint = hintText
-        setHintTextColor(0xFF7D828D.toInt())
+        setHintTextColor(HINT)
         setTextColor(TEXT)
         textSize = 17f
         setSingleLine(single)
         typeface = Fonts.regular(ctx)
         background = GradientDrawable().apply {
             cornerRadius = ctx.dp(18).toFloat()
-            setColor(0xFF23262D.toInt())
+            setColor(FIELD)
         }
         setPadding(ctx.dp(18), ctx.dp(14), ctx.dp(18), ctx.dp(14))
     }
@@ -155,7 +197,8 @@ object Glass {
     /** Hintergrund der App: tiefer Farbverlauf */
     fun backdrop(): Drawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0xFF101114.toInt(), 0xFF0E0F12.toInt(), 0xFF0B0C0E.toInt())
+        if (isDark) intArrayOf(0xFF101114.toInt(), 0xFF0E0F12.toInt(), 0xFF0B0C0E.toInt())
+        else intArrayOf(0xFFF6F7FA.toInt(), 0xFFF1F3F7.toInt(), 0xFFEDEFF3.toInt())
     )
 
     /** Weiche Farbkugel: Farbverlauf zur Mitte hin, läuft am Rand unsichtbar aus (keine harten Kanten) */
@@ -321,15 +364,15 @@ class GlassSwitch(ctx: Context) : View(ctx) {
         val h = height.toFloat()
         val p = pos.coerceIn(0f, 1f)
         r.set(0f, 0f, w, h)
-        trackPaint.color = evaluator.evaluate(p, 0xFF2A2D35.toInt(), Glass.ACCENT) as Int
+        trackPaint.color = evaluator.evaluate(p, Glass.SW_TRACK_OFF, Glass.ACCENT) as Int
         c.drawRoundRect(r, h / 2, h / 2, trackPaint)
         val half = rimPaint.strokeWidth / 2
         r.set(half, half, w - half, h - half)
-        rimPaint.color = evaluator.evaluate(p, 0xFF5F636E.toInt(), Glass.ACCENT) as Int
+        rimPaint.color = evaluator.evaluate(p, Glass.SW_RIM_OFF, Glass.ACCENT) as Int
         c.drawRoundRect(r, h / 2, h / 2, rimPaint)
 
         // Knopf: aus = klein und grau, an = groß und dunkelblau
-        knobPaint.color = evaluator.evaluate(p, 0xFF8E929C.toInt(), Glass.ON_ACCENT) as Int
+        knobPaint.color = evaluator.evaluate(p, Glass.SW_KNOB_OFF, Glass.ON_ACCENT) as Int
         val inset = context.dp(4).toFloat() - p * context.dp(1)
         val kh = h - inset * 2
         val kw = kh + stretch * context.dp(7)
@@ -367,7 +410,7 @@ class GlassSegmented(
     private var stretchAnim: ValueAnimator? = null
     private val items = ArrayList<TextView>()
     private val thumb = GlassDrawable(
-        ctx.dp(18).toFloat(), 0xFF3A3F4B.toInt(), 0x00FFFFFF, ctx.dp(1).toFloat()
+        ctx.dp(18).toFloat(), Glass.SEG_THUMB, 0x00FFFFFF, ctx.dp(1).toFloat()
     )
 
     init {
@@ -376,7 +419,7 @@ class GlassSegmented(
         setPadding(pad, pad, pad, pad)
         background = GradientDrawable().apply {
             cornerRadius = ctx.dp(22).toFloat()
-            setColor(0xFF1E2026.toInt())
+            setColor(Glass.SEG_BG)
         }
         setWillNotDraw(false)
         labels.forEachIndexed { i, s ->
@@ -468,7 +511,8 @@ class GlassChip(
     }
 
     private fun refresh() {
-        background = if (isOn) Glass.surface(context, 18, 0x40A8C7FA, 0xCC9FE3FF.toInt())
+        background = if (isOn) Glass.surface(context, 18,
+            (Glass.ACCENT and 0x00FFFFFF) or 0x40000000, (Glass.ACCENT and 0x00FFFFFF) or (0xCC000000).toInt())
         else Glass.surface(context, 18, 0x0FFFFFFF, 0x40FFFFFF)
         animate().alpha(if (isOn) 1f else 0.6f).setDuration(200).start()
     }
@@ -536,7 +580,7 @@ class LiquidGlassDrawable(
     private val hair = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = rimW.coerceAtMost(2f)
-        color = 0x1FFFFFFF
+        color = Glass.ink(0x1FFFFFFF)
     }
 
     override fun draw(c: Canvas) {

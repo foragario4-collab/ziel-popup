@@ -62,24 +62,15 @@ object ResultView {
             })
         }
 
-        // Kacheln: Ankunft | Taxameter
-        val tiles = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            isBaselineAligned = false
-        }
-        val fmt = SimpleDateFormat("HH:mm", Locale.GERMAN)
+        // Ankunft (nur wenn Mystro eine Anfahrt nennt)
         val eta = r.etaMin
-        val timeTile = if (eta != null && eta > 0)
-            tile(ctx, "ANKUNFT", fmt.format(Date(r.time + eta * 60_000L)), "in $eta Min.", null)
-        else tile(ctx, "GEPRÜFT", fmt.format(Date(r.time)), null, null)
-        tiles.addView(timeTile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        r.fare?.let { f ->
-            tiles.addView(tile(ctx, "TAXAMETER", f, r.fareDetail, r.fareBand),
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.35f).apply {
-                    leftMargin = ctx.dp(8)
-                })
+        if (eta != null && eta > 0) {
+            val fmt = SimpleDateFormat("HH:mm", Locale.GERMAN)
+            box.addView(small(ctx, "Ankunft ${fmt.format(Date(r.time + eta * 60_000L))} · in $eta Min.", 13.5f, Glass.TEXT_SOFT, 2))
         }
-        box.addView(tiles, lp(ctx, 12))
+
+        // Taxameter: kompakte Zeile
+        r.fare?.let { f -> box.addView(fareBlock(ctx, f, r.fareDetail, r.fareBand), lp(ctx, 10)) }
 
         // Nächste Moschee
         r.mosqueName?.let { name ->
@@ -92,37 +83,39 @@ object ResultView {
     private fun pill(ctx: Context, s: String) = TextView(ctx).apply {
         text = s
         textSize = 12.5f
-        setTextColor(Glass.TEXT)
+        setTextColor(Glass.PILL_TEXT)
         typeface = Fonts.medium(context)
         letterSpacing = 0.02f
         setPadding(ctx.dp(11), ctx.dp(4), ctx.dp(11), ctx.dp(5))
-        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(14).toFloat(); setColor(0xFF243A5E.toInt()) }
+        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(14).toFloat(); setColor(Glass.PILL) }
     }
 
-    /** Glas-Kachel: kleiner Titel in Großbuchstaben, großer Wert, Zusatzzeilen */
-    private fun tile(ctx: Context, caption: String, value: String, sub: String?, sub2: String?) =
+    /** Taxameter klein: "Taxameter … € 18,40", darunter Strecke/Tarif und Preisband */
+    private fun fareBlock(ctx: Context, price: String, detail: String?, band: String?) =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(12), ctx.dp(9), ctx.dp(12), ctx.dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(0xFF262931.toInt()) }
-            addView(TextView(ctx).apply {
-                text = caption
-                textSize = 11f
-                letterSpacing = 0.06f
+            setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(9))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = ctx.dp(16).toFloat(); setColor(Glass.FIELD)
+            }
+            val top = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            top.addView(TextView(ctx).apply {
+                text = "Taxameter"
+                textSize = 13f
                 setTextColor(Glass.TEXT_SOFT)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            top.addView(TextView(ctx).apply {
+                text = price
+                textSize = 15f
+                setTextColor(Glass.TEXT)
                 typeface = Fonts.medium(context)
             })
-            addView(TextView(ctx).apply {
-                text = value
-                textSize = 19f
-                setTextColor(Glass.TEXT)
-                typeface = Fonts.bold(context)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(0, ctx.dp(1), 0, 0)
-            })
-            sub?.let { addView(small(ctx, it, 12f, Glass.TEXT_SOFT, 1).apply { maxLines = 2 }) }
-            sub2?.let { addView(small(ctx, it, 11.5f, 0x80FFFFFF.toInt(), 2).apply { maxLines = 2 }) }
+            addView(top)
+            detail?.let { addView(small(ctx, it, 12f, Glass.TEXT_SOFT, 1)) }
+            band?.let { addView(small(ctx, it, 11.5f, Glass.TEXT_FAINT, 1)) }
         }
 
     /** Moschee-Kachel: antippen öffnet die Moschee in Google Maps */
@@ -133,7 +126,7 @@ object ResultView {
             setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(10))
             val found = query != null
             background = Glass.ripple(ctx, 20, 0x33FFFFFF,
-                android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(if (found) 0xFF1D3B2B.toInt() else 0xFF262931.toInt()) }
+                android.graphics.drawable.GradientDrawable().apply { cornerRadius = ctx.dp(20).toFloat(); setColor(if (found) Glass.MOSQUE else Glass.FIELD) }
             )
             addView(TextView(ctx).apply { text = "🕌"; textSize = 20f })
             val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -215,7 +208,7 @@ object ResultView {
             if (i == 0) {
                 list.addView(statusOnly(ctx, row, addr), lp(ctx, 10))
             } else {
-                list.addView(line(ctx, 0x26FFFFFF), thin(ctx, 10))
+                list.addView(line(ctx, Glass.ink(0x26FFFFFF)), thin(ctx, 10))
                 list.addView(rowView(ctx, row, null, addr), lp(ctx, 0))
             }
         }
@@ -235,7 +228,7 @@ object ResultView {
         val (shown, hidden) = visible(ctx, r)
 
         // kräftiger Strich zwischen Kopf und Liste
-        list.addView(line(ctx, 0x4DFFFFFF), LinearLayout.LayoutParams(
+        list.addView(line(ctx, Glass.ink(0x4DFFFFFF)), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, ctx.dp(2).coerceAtLeast(2)
         ).apply { topMargin = ctx.dp(12) })
 
@@ -249,7 +242,7 @@ object ResultView {
             shown.isEmpty() -> list.addView(small(ctx,
                 "Alle ${r.nearby.size} Orte sind durch deine Filter ausgeblendet", 15f, Glass.TEXT_SOFT, 8))
             else -> shown.take(MAX_ROWS).forEachIndexed { i, row ->
-                if (i > 0) list.addView(line(ctx, 0x33FFFFFF), thin(ctx, 0))
+                if (i > 0) list.addView(line(ctx, Glass.ink(0x33FFFFFF)), thin(ctx, 0))
                 list.addView(rowView(ctx, row, where(row, r.streetMode), addr), lp(ctx, 0))
             }
         }
