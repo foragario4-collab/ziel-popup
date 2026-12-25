@@ -77,7 +77,7 @@ class MainActivity : Activity() {
         root.addView(Glass.label(this, "Ziel", 36f, Glass.TEXT, bold = true).apply { letterSpacing = -0.02f })
         root.addView(Glass.label(this, "Was ist am Fahrtziel?", 16f), lp(dp(2)))
         // Status: feste Box, eine Zeile pro Status – nichts zum Seitwärts-Wischen
-        statusBox = card(4)
+        statusBox = card(6)
         root.addView(statusBox, lp(dp(16)))
 
         // Ziel prüfen
@@ -107,7 +107,7 @@ class MainActivity : Activity() {
 
         // Zuletzt geprüft
         root.addView(sectionTitle("Zuletzt geprüft"), lp(dp(28)))
-        historyBox = card(4)
+        historyBox = card(6)
         root.addView(historyBox, lp(dp(8)))
 
         // Darstellung: automatisch / dunkel / hell
@@ -125,13 +125,13 @@ class MainActivity : Activity() {
 
         // Anzeige im Popup: Sortieren, Filter, Umkreis, Kategorien
         root.addView(sectionTitle("Anzeige im Popup"), lp(dp(28)))
-        displayBox = card(4)
+        displayBox = card(6)
         root.addView(displayBox, lp(dp(8)))
         buildDisplaySettings()
 
         // Einstellungen
         root.addView(sectionTitle("Einstellungen"), lp(dp(28)))
-        settingsBox = card(4)
+        settingsBox = card(6)
         root.addView(settingsBox, lp(dp(8)))
 
         // Fußzeile
@@ -263,7 +263,7 @@ class MainActivity : Activity() {
         r.addView(Glass.label(this, if (onClick != null) "$state  ›" else state, 15f, color))
         if (onClick != null) {
             r.isClickable = true
-            r.background = Glass.ripple(this, 16)
+            r.background = Glass.ripple(this, 22)
             r.setOnClickListener { haptic(it); onClick() }
             Glass.pressEffect(r, 0.98f)
         }
@@ -932,7 +932,7 @@ class MainActivity : Activity() {
         }
         if (onClick != null) {
             r.isClickable = true
-            r.background = Glass.ripple(this, 16)
+            r.background = Glass.ripple(this, 22)
             r.setOnClickListener { haptic(it); onClick() }
             Glass.pressEffect(r, 0.98f)
         }
